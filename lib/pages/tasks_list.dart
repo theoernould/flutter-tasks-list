@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/add_task_dialog.dart';
 import '../widgets/task_item.dart';
 import '../models/task.dart';
+import '../services/task_storage_service.dart';
 
 class TasksListPage extends StatefulWidget {
   const TasksListPage({super.key});
@@ -13,6 +14,25 @@ class TasksListPage extends StatefulWidget {
 class _TasksListPageState extends State<TasksListPage> {
   List<Task> tasks = [];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadTasks();
+  }
+
+  // Charger les tâches sauvegardées
+  Future<void> _loadTasks() async {
+    final loadedTasks = await TaskStorageService.loadTasks();
+    setState(() {
+      tasks = loadedTasks;
+    });
+  }
+
+  // Sauvegarder les tâches
+  Future<void> _saveTasks() async {
+    await TaskStorageService.saveTasks(tasks);
+  }
+
   void _showAddTaskDialog() {
     showDialog(
       context: context,
@@ -22,6 +42,7 @@ class _TasksListPageState extends State<TasksListPage> {
             setState(() {
               tasks.add(Task(text: taskText));
             });
+            _saveTasks(); // Sauvegarder après ajout
           },
         );
       },
@@ -69,13 +90,14 @@ class _TasksListPageState extends State<TasksListPage> {
                       setState(() {
                         tasks[index].isDone = !tasks[index].isDone;
                       });
+                      _saveTasks(); // Sauvegarder après modification
                     },
                     onTaskDelete: (deletedTask, deletedIndex) {
                       setState(() {
                         tasks.removeAt(deletedIndex);
                       });
+                      _saveTasks(); // Sauvegarder après suppression
 
-                      // Afficher un SnackBar avec option d'annulation
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -87,6 +109,7 @@ class _TasksListPageState extends State<TasksListPage> {
                               setState(() {
                                 tasks.insert(deletedIndex, deletedTask);
                               });
+                              _saveTasks(); // Sauvegarder après annulation
                             },
                           ),
                           duration: const Duration(seconds: 3),
